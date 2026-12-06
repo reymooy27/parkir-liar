@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  pins         Pin[]
+  comments     Comment[]
+  likes        Like[]
+  reports      Report[]
+
+  @@map("users")
+}
+
+model Pin {
+  id          String    @id @default(cuid())
+  lat         Float
+  lng         Float
+  description String?
+  address     String?
+  photoKey    String
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id])
+  hiddenAt    DateTime?
+  createdAt   DateTime  @default(now())
+  comments    Comment[]
+
+  @@index([lat, lng])
+  @@map("pins")
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  pinId     String
+  pin       Pin       @relation(fields: [pinId], references: [id])
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id])
+  body      String
+  hiddenAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("comments")
+}
+
+model Like {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  targetType String
+  targetId   String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, targetType, targetId])
+  @@map("likes")
+}
+
+model Report {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  targetType String
+  targetId   String
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, targetType, targetId])
+  @@map("reports")
+}

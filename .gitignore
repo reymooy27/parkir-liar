@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.vite/
+.omo/
+.omc/
+.codegraph
+worker-configuration.d.ts

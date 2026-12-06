@@ -1,0 +1,10 @@
+# Supabase transaction pooler (port 6543) — runtime Worker
+DATABASE_URL="postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true"
+# Supabase direct connection (port 5432) — hanya untuk prisma db push / migrate
+DIRECT_URL="postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres"
+
+# Rahasia JWT (buat acak: `openssl rand -hex 32`)
+JWT_SECRET="change-me-to-a-long-random-string"
+
+# Token admin untuk hide/unhide target
+ADMIN_TOKEN="change-me"

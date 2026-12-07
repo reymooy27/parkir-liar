@@ -5,6 +5,7 @@ import { logger } from 'hono/logger';
 import type { Bindings } from './config/env';
 import { getEnv, initEnv } from './config/env';
 import { onError, notFound } from './middleware/errorHandler';
+import { withPrisma } from './utils/prisma';
 import { api } from './routes';
 
 const app = new Hono<{ Bindings: Bindings }>();
@@ -13,6 +14,8 @@ app.use('*', async (c, next) => {
   initEnv(c.env);
   await next();
 });
+
+app.use('/api/*', (c, next) => withPrisma(c.executionCtx, next));
 
 app.use('*', secureHeaders());
 app.use('*', async (c, next) => {

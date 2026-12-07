@@ -28,42 +28,55 @@ pinRoutes.get('/', async (c) => {
 pinRoutes.get('/:id', optionalAuth, async (c) => {
   const pin = await prisma.pin.findUnique({
     where: { id: c.req.param('id') },
-    include: {
-      author: { select: { username: true } },
-      comments: {
-        where: { hiddenAt: null },
-        orderBy: { createdAt: 'asc' },
-        take: 100,
-        include: { author: { select: { username: true } } },
-      },
-    },
+    include: { author: { select: { username: true } } },
   });
   if (!pin || pin.hiddenAt) throw new AppError(404, 'Laporan tidak ditemukan', 'NOT_FOUND');
   const userId = c.get('user')?.id;
-  const [likeCount, likedByMe, comments] = await Promise.all([
+  const [likeCount, likedByMe] = await Promise.all([
     prisma.like.count({ where: { targetType: 'pin', targetId: pin.id } }),
     userId
       ? prisma.like
           .findUnique({ where: { userId_targetType_targetId: { userId, targetType: 'pin', targetId: pin.id } } })
           .then((l) => l !== null)
       : Promise.resolve(false),
-    Promise.all(
-      pin.comments.map(async (comment) => {
-        const [cLikeCount, cLikedByMe] = await Promise.all([
-          prisma.like.count({ where: { targetType: 'comment', targetId: comment.id } }),
-          userId
-            ? prisma.like
-                .findUnique({
-                  where: { userId_targetType_targetId: { userId, targetType: 'comment', targetId: comment.id } },
-                })
-                .then((l) => l !== null)
-            : Promise.resolve(false),
-        ]);
-        return { ...comment, likeCount: cLikeCount, likedByMe: cLikedByMe };
-      }),
-    ),
   ]);
-  return c.json({ ...pin, comments, likeCount, likedByMe });
+  return c.json({ ...pin, likeCount, likedByMe });
+});
+
+pinRoutes.get('/:id/comments', optionalAuth, async (c) => {
+  const pinId = c.req.param('id');
+  const comments = await prisma.comment.findMany({
+    where: { pinId, hiddenAt: null },
+    orderBy: { createdAt: 'asc' },
+    take: 100,
+    include: { author: { select: { username: true } } },
+  });
+  const userId = c.get('user')?.id;
+  const ids = comments.map((comment) => comment.id);
+  const [counts, mine] = await Promise.all([
+    ids.length
+      ? prisma.like.groupBy({
+          by: ['targetId'],
+          where: { targetType: 'comment', targetId: { in: ids } },
+          _count: { _all: true },
+        })
+      : Promise.resolve([]),
+    userId && ids.length
+      ? prisma.like.findMany({
+          where: { userId, targetType: 'comment', targetId: { in: ids } },
+          select: { targetId: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const countByComment = new Map(counts.map((r) => [r.targetId, r._count._all]));
+  const likedCommentIds = new Set(mine.map((r) => r.targetId));
+  return c.json(
+    comments.map((comment) => ({
+      ...comment,
+      likeCount: countByComment.get(comment.id) ?? 0,
+      likedByMe: likedCommentIds.has(comment.id),
+    })),
+  );
 });
 
 const createPin = z.object({

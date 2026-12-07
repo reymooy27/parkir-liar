@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { MapContainer } from '@/components/Map/MapContainer';
 import { AuthModal } from '@/components/AuthModal';
 import { PinForm } from '@/components/PinForm';
@@ -12,6 +13,9 @@ export default function App() {
   const setUser = useStore((s) => s.setUser);
   const setAuthOpen = useStore((s) => s.setAuthOpen);
   const setAdminOpen = useStore((s) => s.setAdminOpen);
+  const reportMode = useStore((s) => s.reportMode);
+  const setReportMode = useStore((s) => s.setReportMode);
+  const qc = useQueryClient();
 
   useEffect(() => {
     api
@@ -19,6 +23,10 @@ export default function App() {
       .then(setUser)
       .catch(() => setUser(null));
   }, [setUser]);
+
+  useEffect(() => {
+    qc.invalidateQueries();
+  }, [user, qc]);
 
   async function logout() {
     await api.logout();
@@ -53,8 +61,18 @@ export default function App() {
       </header>
 
       <p className="absolute bottom-3 left-3 z-10 rounded-lg bg-black/60 px-2 py-1 text-[11px] text-white">
-        Tap peta untuk lapor · tap pin untuk detail
+        {reportMode ? 'Tap peta untuk pilih lokasi' : 'Tap pin untuk detail'}
       </p>
+
+      <button
+        onClick={() => setReportMode(!reportMode)}
+        aria-label={reportMode ? 'Batal lapor' : 'Lapor parkir liar'}
+        className={`absolute bottom-5 right-4 z-10 flex h-14 w-14 items-center justify-center rounded-full text-2xl font-bold text-white shadow-lg ${
+          reportMode ? 'bg-gray-700 hover:bg-gray-800' : 'bg-orange-600 hover:bg-orange-700'
+        }`}
+      >
+        {reportMode ? '×' : '+'}
+      </button>
 
       <AuthModal />
       <PinForm />

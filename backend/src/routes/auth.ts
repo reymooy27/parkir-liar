@@ -21,7 +21,7 @@ async function setSession(c: Parameters<typeof setCookie>[0], user: Pick<User, '
   const token = await signJwt({ sub: user.id, username: user.username }, getEnv().JWT_SECRET);
   setCookie(c, 'token', token, {
     httpOnly: true,
-    secure: getEnv().NODE_ENV === 'production',
+    secure: new URL(c.req.url).protocol === 'https:',
     sameSite: 'Lax',
     path: '/',
     maxAge: 60 * 60 * 24 * 30,

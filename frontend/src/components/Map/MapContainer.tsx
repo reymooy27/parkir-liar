@@ -6,6 +6,30 @@ import { useStore } from '@/lib/store';
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN ?? '';
 
+function makePinImage(): ImageData {
+  const w = 30;
+  const h = 40;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.arc(15, 15, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(7, 20);
+  ctx.lineTo(23, 20);
+  ctx.lineTo(15, 39);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(15, 15, 5, 0, Math.PI * 2);
+  ctx.fill();
+  return ctx.getImageData(0, 0, w, h);
+}
+
 const KUPANG = {
   center: [123.6064, -10.1772] as [number, number],
   bounds: [
@@ -21,7 +45,9 @@ export function MapContainer() {
 
   const setDraft = useStore((s) => s.setDraft);
   const setSelectedPinId = useStore((s) => s.setSelectedPinId);
+  const setReportMode = useStore((s) => s.setReportMode);
   const draft = useStore((s) => s.draft);
+  const reportMode = useStore((s) => s.reportMode);
   const refreshKey = useStore((s) => s.refreshKey);
 
   async function loadPins() {
@@ -101,16 +127,18 @@ export function MapContainer() {
         paint: { 'text-color': '#ffffff' },
       });
 
+      if (!map.hasImage('pin')) map.addImage('pin', makePinImage());
+
       map.addLayer({
         id: 'unclustered-point',
-        type: 'circle',
+        type: 'symbol',
         source: 'pins',
         filter: ['!', ['has', 'point_count']],
-        paint: {
-          'circle-color': '#ef4444',
-          'circle-radius': 8,
-          'circle-stroke-width': 2,
-          'circle-stroke-color': '#ffffff',
+        layout: {
+          'icon-image': 'pin',
+          'icon-size': 1,
+          'icon-anchor': 'bottom',
+          'icon-allow-overlap': true,
         },
       });
 
@@ -144,7 +172,9 @@ export function MapContainer() {
       map.on('click', (e) => {
         const hit = map.queryRenderedFeatures(e.point, { layers: ['clusters', 'unclustered-point'] });
         if (hit.length) return;
+        if (!useStore.getState().reportMode) return;
         setDraft({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+        setReportMode(false);
       });
 
       void loadPins();
@@ -154,7 +184,13 @@ export function MapContainer() {
       map.remove();
       mapRef.current = null;
     };
-  }, [setDraft, setSelectedPinId]);
+  }, [setDraft, setSelectedPinId, setReportMode]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.getCanvas().style.cursor = reportMode ? 'crosshair' : '';
+  }, [reportMode]);
 
   useEffect(() => {
     const map = mapRef.current;

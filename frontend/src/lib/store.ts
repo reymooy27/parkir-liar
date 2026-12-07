@@ -15,6 +15,8 @@ interface AppState {
   setAdminOpen: (open: boolean) => void;
   draft: Draft | null;
   setDraft: (draft: Draft | null) => void;
+  reportMode: boolean;
+  setReportMode: (on: boolean) => void;
   selectedPinId: string | null;
   setSelectedPinId: (id: string | null) => void;
   refreshKey: number;
@@ -30,6 +32,8 @@ export const useStore = create<AppState>((set) => ({
   setAdminOpen: (adminOpen) => set({ adminOpen }),
   draft: null,
   setDraft: (draft) => set({ draft }),
+  reportMode: false,
+  setReportMode: (reportMode) => set({ reportMode }),
   selectedPinId: null,
   setSelectedPinId: (selectedPinId) => set({ selectedPinId }),
   refreshKey: 0,

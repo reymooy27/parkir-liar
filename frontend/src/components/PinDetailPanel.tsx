@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Comment, type PinDetail } from '@/lib/api';
 import { useStore } from '@/lib/store';
 
@@ -29,37 +30,109 @@ export function PinDetailPanel() {
   const user = useStore((s) => s.user);
   const setAuthOpen = useStore((s) => s.setAuthOpen);
   const bumpRefresh = useStore((s) => s.bumpRefresh);
+  const qc = useQueryClient();
 
-  const [pin, setPin] = useState<PinDetail | null>(null);
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [likeCount, setLikeCount] = useState(0);
-  const [liked, setLiked] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [reportReason, setReportReason] = useState('');
 
+  const pinKey = ['pin', selectedPinId] as const;
+  const commentsKey = ['comments', selectedPinId] as const;
+
+  const pinQuery = useQuery({
+    queryKey: pinKey,
+    queryFn: () => api.getPin(selectedPinId!),
+    enabled: !!selectedPinId,
+  });
+  const commentsQuery = useQuery({
+    queryKey: commentsKey,
+    queryFn: () => api.getComments(selectedPinId!),
+    enabled: !!selectedPinId,
+  });
+
+  const pin = pinQuery.data ?? null;
+  const comments = commentsQuery.data ?? [];
+  const liked = pin?.likedByMe ?? false;
+  const likeCount = pin?.likeCount ?? 0;
+
   useEffect(() => {
-    if (!selectedPinId) {
-      setPin(null);
-      return;
-    }
     setError('');
     setReportTarget(null);
-    api
-      .getPin(selectedPinId)
-      .then((p) => {
-        setPin(p);
-        setComments(p.comments);
-        setLikeCount(p.likeCount);
-        setLiked(p.likedByMe);
-      })
-      .catch((e) => setError((e as Error).message));
   }, [selectedPinId]);
+
+  const likePin = useMutation({
+    mutationFn: () => api.toggleLike('pin', selectedPinId!),
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: pinKey });
+      const prev = qc.getQueryData<PinDetail>(pinKey);
+      if (prev) {
+        qc.setQueryData<PinDetail>(pinKey, {
+          ...prev,
+          likedByMe: !prev.likedByMe,
+          likeCount: prev.likeCount + (prev.likedByMe ? -1 : 1),
+        });
+      }
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(pinKey, ctx.prev);
+    },
+    onSuccess: (res) => {
+      qc.setQueryData<PinDetail>(pinKey, (p) => (p ? { ...p, likedByMe: res.liked, likeCount: res.count } : p));
+    },
+  });
+
+  const likeComment = useMutation({
+    mutationFn: (comment: Comment) => api.toggleLike('comment', comment.id),
+    onMutate: async (comment) => {
+      await qc.cancelQueries({ queryKey: commentsKey });
+      const prev = qc.getQueryData<Comment[]>(commentsKey);
+      const baseLiked = comment.likedByMe ?? false;
+      const baseCount = comment.likeCount ?? 0;
+      qc.setQueryData<Comment[]>(commentsKey, (old = []) =>
+        old.map((c) => (c.id === comment.id ? { ...c, likedByMe: !baseLiked, likeCount: baseCount + (baseLiked ? -1 : 1) } : c)),
+      );
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(commentsKey, ctx.prev);
+    },
+    onSuccess: (res, comment) => {
+      qc.setQueryData<Comment[]>(commentsKey, (old = []) =>
+        old.map((c) => (c.id === comment.id ? { ...c, likedByMe: res.liked, likeCount: res.count } : c)),
+      );
+    },
+  });
+
+  const addComment = useMutation({
+    mutationFn: (body: string) => api.addComment(selectedPinId!, body),
+    onSuccess: (created) => {
+      qc.setQueryData<Comment[]>(commentsKey, (old = []) => [...old, created]);
+    },
+  });
+
+  const report = useMutation({
+    mutationFn: (target: ReportTarget) =>
+      api.report(target.targetType, target.targetId, reportReason.trim() || undefined),
+    onSuccess: (_res, target) => {
+      bumpRefresh();
+      if (target.targetType === 'pin') {
+        setSelectedPinId(null);
+      } else {
+        qc.setQueryData<Comment[]>(commentsKey, (old = []) =>
+          old.map((c) => (c.id === target.targetId ? { ...c, hiddenAt: new Date().toISOString() } : c)),
+        );
+      }
+      setReportTarget(null);
+      setReportReason('');
+    },
+    onError: (e) => setError((e as Error).message),
+  });
 
   if (!selectedPinId) return null;
 
-  async function requireLogin(): Promise<boolean> {
+  function requireLogin(): boolean {
     if (!user) {
       setAuthOpen(true);
       return false;
@@ -67,57 +140,31 @@ export function PinDetailPanel() {
     return true;
   }
 
-  function patchComment(id: string, patch: Partial<Comment>) {
-    setComments((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-  }
-
-  async function likePin() {
-    if (!(await requireLogin()) || !selectedPinId) return;
-    const res = await api.toggleLike('pin', selectedPinId);
-    setLiked(res.liked);
-    setLikeCount(res.count);
-  }
-
-  async function likeComment(comment: Comment) {
-    if (!(await requireLogin())) return;
-    const res = await api.toggleLike('comment', comment.id);
-    patchComment(comment.id, { likeCount: res.count, likedByMe: res.liked });
-  }
-
-  async function submitReport() {
-    if (!reportTarget || !(await requireLogin())) return;
-    try {
-      await api.report(reportTarget.targetType, reportTarget.targetId, reportReason.trim() || undefined);
-      bumpRefresh();
-      if (reportTarget.targetType === 'pin') setSelectedPinId(null);
-      else patchComment(reportTarget.targetId, { hiddenAt: new Date().toISOString() });
-      setReportTarget(null);
-      setReportReason('');
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-
-  async function comment() {
-    if (!(await requireLogin()) || !selectedPinId || !text.trim()) return;
-    const created = await api.addComment(selectedPinId, text.trim());
-    setComments((prev) => [...prev, created]);
-    setText('');
-  }
-
   const visibleComments = comments.filter((c) => !c.hiddenAt);
+  const errorMsg = error || (pinQuery.error as Error | null)?.message || '';
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 max-h-[75vh] overflow-y-auto rounded-t-2xl bg-white p-4 shadow-2xl sm:bottom-6 sm:left-1/2 sm:w-96 sm:-translate-x-1/2 sm:rounded-2xl">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="font-semibold">Laporan</h3>
-        <button onClick={() => setSelectedPinId(null)} className="text-sm text-gray-400">
-          Tutup
+        <button
+          onClick={() => setSelectedPinId(null)}
+          aria-label="Tutup"
+          className="-mr-1 rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-4 w-4">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
         </button>
       </div>
       {pin ? (
         <>
-          <img src={`/api/files/${pin.photoKey}`} alt="Bukti parkir liar" className="mb-2 max-h-64 w-full rounded-lg object-cover" />
+          <img
+            src={`/api/files/${pin.photoKey}`}
+            alt="Bukti parkir liar"
+            decoding="async"
+            className="mb-2 max-h-64 w-full rounded-lg bg-gray-100 object-cover"
+          />
           {pin.description && <p className="mb-1 text-sm">{pin.description}</p>}
           {pin.address && <p className="mb-1 text-xs text-gray-500">{pin.address}</p>}
           <p className="mb-2 text-xs text-gray-500">
@@ -125,7 +172,7 @@ export function PinDetailPanel() {
           </p>
           <div className="mb-3 flex gap-2">
             <button
-              onClick={likePin}
+              onClick={() => requireLogin() && likePin.mutate()}
               className={`rounded-lg px-3 py-1 text-sm ${liked ? 'bg-orange-600 text-white' : 'bg-gray-100'}`}
             >
               ♥ {likeCount}
@@ -143,7 +190,7 @@ export function PinDetailPanel() {
               <CommentRow
                 key={c.id}
                 comment={c}
-                onLike={() => likeComment(c)}
+                onLike={() => requireLogin() && likeComment.mutate(c)}
                 onReport={() => setReportTarget({ targetType: 'comment', targetId: c.id })}
               />
             ))}
@@ -163,7 +210,10 @@ export function PinDetailPanel() {
                 className="mb-2 w-full rounded-lg border border-gray-300 px-2 py-1 text-sm"
               />
               <div className="flex gap-2">
-                <button onClick={submitReport} className="rounded-lg bg-red-600 px-3 py-1 text-xs text-white">
+                <button
+                  onClick={() => requireLogin() && report.mutate(reportTarget)}
+                  className="rounded-lg bg-red-600 px-3 py-1 text-xs text-white"
+                >
                   Kirim report
                 </button>
                 <button
@@ -179,7 +229,7 @@ export function PinDetailPanel() {
             </div>
           )}
 
-          {error && <p className="mb-2 text-xs text-red-600">{error}</p>}
+          {errorMsg && <p className="mb-2 text-xs text-red-600">{errorMsg}</p>}
 
           {user ? (
             <div className="flex gap-2">
@@ -190,7 +240,15 @@ export function PinDetailPanel() {
                 placeholder="Komentar..."
                 className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm"
               />
-              <button onClick={comment} className="rounded-lg bg-orange-600 px-3 text-sm text-white">
+              <button
+                onClick={() => {
+                  if (requireLogin() && text.trim()) {
+                    addComment.mutate(text.trim());
+                    setText('');
+                  }
+                }}
+                className="rounded-lg bg-orange-600 px-3 text-sm text-white"
+              >
                 Kirim
               </button>
             </div>
@@ -201,7 +259,7 @@ export function PinDetailPanel() {
           )}
         </>
       ) : (
-        <p className="text-sm text-gray-500">{error || 'Memuat...'}</p>
+        <p className="text-sm text-gray-500">{errorMsg || 'Memuat...'}</p>
       )}
     </div>
   );

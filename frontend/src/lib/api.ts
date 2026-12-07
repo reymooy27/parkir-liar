@@ -1,3 +1,5 @@
+import { compressImage } from './image';
+
 export interface User {
   id: string;
   username: string;
@@ -29,7 +31,6 @@ export interface Comment {
 
 export interface PinDetail extends Pin {
   author?: { username: string };
-  comments: Comment[];
   likeCount: number;
   likedByMe: boolean;
 }
@@ -66,6 +67,7 @@ export const api = {
 
   listPins: (bbox?: string) => request<Pin[]>(`/pins${bbox ? `?bbox=${bbox}` : ''}`),
   getPin: (id: string) => request<PinDetail>(`/pins/${id}`),
+  getComments: (id: string) => request<Comment[]>(`/pins/${id}/comments`),
   createPin: (data: CreatePinInput) => request<Pin>('/pins', { method: 'POST', body: JSON.stringify(data) }),
   addComment: (pinId: string, body: string) =>
     request<Comment>(`/pins/${pinId}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
@@ -88,11 +90,12 @@ export const api = {
     }),
 
   uploadPhoto: async (file: File): Promise<{ key: string }> => {
+    const blob = await compressImage(file);
     const res = await fetch('/api/files', {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': file.type },
-      body: file,
+      headers: { 'Content-Type': blob.type || 'image/jpeg' },
+      body: blob,
     });
     if (!res.ok) {
       const data = (await res.json().catch(() => ({}))) as { error?: string };

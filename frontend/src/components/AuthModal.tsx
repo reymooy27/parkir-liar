@@ -76,7 +76,7 @@ export function AuthModal() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 type={showPassword ? 'text' : 'password'}
-                placeholder="••••••••"
+                placeholder="Password"
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 className="pr-10"
                 required

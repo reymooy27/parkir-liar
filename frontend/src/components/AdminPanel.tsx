@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Eye, LoaderCircle, Shield } from 'lucide-react';
+import { Eye, EyeOff, LoaderCircle, Shield } from 'lucide-react';
 import { api, type Comment, type Pin } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ export function AdminPanel() {
   const bumpRefresh = useStore((s) => s.bumpRefresh);
 
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) ?? '');
+  const [showToken, setShowToken] = useState(false);
   const [pins, setPins] = useState<Pin[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
   const [error, setError] = useState('');
@@ -76,14 +77,27 @@ export function AdminPanel() {
             <Label htmlFor="admin-token" className="sr-only">
               Token admin
             </Label>
-            <Input
-              id="admin-token"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              type="password"
-              placeholder="Token admin"
-              autoComplete="off"
-            />
+            <div className="relative">
+              <Input
+                id="admin-token"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                type={showToken ? 'text' : 'password'}
+                placeholder="Token admin"
+                autoComplete="off"
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowToken((v) => !v)}
+                aria-label={showToken ? 'Sembunyikan token' : 'Tampilkan token'}
+                aria-pressed={showToken}
+                tabIndex={-1}
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
+              >
+                {showToken ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            </div>
           </div>
           <Button type="submit" disabled={busy} variant="secondary">
             {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}

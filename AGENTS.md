@@ -4,7 +4,7 @@ Panduan untuk agent/coding assistant yang bekerja di repo ini. Baca `PRD.md` unt
 
 ## Ringkasan
 
-Aplikasi pelaporan parkir liar berbasis peta, scope **Kota Kupang**. Monorepo npm workspaces: `frontend/` (React + Vite + Mapbox) dan `backend/` (Hono di Cloudflare Worker + Prisma + Supabase Postgres + R2). Satu Worker menyajikan SPA + API.
+Aplikasi pelaporan parkir liar berbasis peta, scope **Kota Kupang**. Monorepo npm workspaces: `frontend/` (React + Vite + Mapbox) dan `backend/` (Hono di Cloudflare Worker + Prisma + Supabase Postgres + Supabase Storage). Satu Worker menyajikan SPA + API.
 
 ## Perintah Penting
 
@@ -28,7 +28,7 @@ cd backend && npx wrangler deploy --dry-run   # verifikasi bundle Worker
 - `backend/src/routes/*` — route modular: `auth`, `pins`, `likes`, `reports`, `files`. Didaftarkan di `routes/index.ts`.
 - `frontend/src/components/Map/MapContainer.tsx` — Mapbox full-screen + clustering (GeoJSON source `pins`).
 - `frontend/src/lib/api.ts` — klien API + tipe. `lib/store.ts` — state Zustand. `lib/geocode.ts` — reverse-geocode.
-- `backend/wrangler.jsonc` — `nodejs_compat`, assets binding, R2 binding `PHOTOS`.
+- `backend/wrangler.jsonc` — `nodejs_compat`, assets binding, vars `SUPABASE_URL`/`SUPABASE_BUCKET`.
 
 ## Konvensi
 
@@ -43,7 +43,7 @@ cd backend && npx wrangler deploy --dry-run   # verifikasi bundle Worker
 - Peta terbatas pada bounds Kota Kupang (jangan lebarkan tanpa alasan).
 - Dedupe pin: tolak < 30 m (`DUPLICATE_NEARBY`).
 - Auto-hide target setelah 3 report; admin bisa unhide.
-- Foto disimpan di R2 lewat binding `PHOTOS`, bukan presigned URL.
+- Foto disimpan di Supabase Storage (bucket `parkir-liar-photos`) via service key, di-proxy lewat `/api/files`.
 
 ## Definition of Done
 

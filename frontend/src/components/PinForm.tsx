@@ -1,32 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Camera, LoaderCircle, MapPin } from 'lucide-react';
 import { api } from '@/lib/api';
 import { reverseGeocode } from '@/lib/geocode';
 import { useStore } from '@/lib/store';
-
-function CloseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-4 w-4">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-    </svg>
-  );
-}
-
-function CameraIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="h-7 w-7">
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"
-      />
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"
-      />
-    </svg>
-  );
-}
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 
 export function PinForm() {
   const draft = useStore((s) => s.draft);
@@ -63,10 +45,7 @@ export function PinForm() {
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  if (!draft) return null;
-
-  function close() {
-    setDraft(null);
+  function reset() {
     setFile(null);
     setDescription('');
     setAddress('');
@@ -79,7 +58,7 @@ export function PinForm() {
       return;
     }
     if (!file) {
-      setError('Foto bukti wajib');
+      setError('Foto bukti wajib diunggah');
       return;
     }
     setBusy(true);
@@ -94,7 +73,8 @@ export function PinForm() {
         address: address.trim() || undefined,
       });
       bumpRefresh();
-      close();
+      reset();
+      setDraft(null);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -103,64 +83,91 @@ export function PinForm() {
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 rounded-t-2xl bg-white p-4 shadow-2xl sm:bottom-6 sm:left-1/2 sm:w-96 sm:-translate-x-1/2 sm:rounded-2xl">
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <div>
-          <h3 className="font-semibold">Lapor Parkir Liar</h3>
-          <p className="text-xs text-gray-500">
-            {draft.lat.toFixed(5)}, {draft.lng.toFixed(5)}
-          </p>
-        </div>
-        <button
-          onClick={close}
-          aria-label="Tutup"
-          className="-mr-1 -mt-1 rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-        >
-          <CloseIcon />
-        </button>
-      </div>
+    <Sheet
+      open={!!draft}
+      onOpenChange={(open) => {
+        if (!open) {
+          reset();
+          setDraft(null);
+        }
+      }}
+    >
+      <SheetContent aria-describedby="pinform-desc">
+        <SheetHeader>
+          <SheetTitle>Lapor parkir liar</SheetTitle>
+          <SheetDescription id="pinform-desc">
+            Lampirkan foto bukti. Lokasi otomatis terisi dari pin peta.
+          </SheetDescription>
+          {draft && (
+            <Badge variant="outline" className="mt-1 w-fit">
+              <MapPin className="h-3 w-3" aria-hidden="true" />
+              {draft.lat.toFixed(5)}, {draft.lng.toFixed(5)}
+            </Badge>
+          )}
+        </SheetHeader>
 
-      <label className="mb-3 block cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-gray-300 hover:border-orange-400">
-        {preview ? (
-          <img src={preview} alt="Pratinjau foto" className="max-h-44 w-full object-cover" />
-        ) : (
-          <div className="flex flex-col items-center justify-center gap-1 py-6 text-gray-500">
-            <CameraIcon />
-            <span className="text-sm">Ambil foto / pilih dari galeri</span>
+        <label className="mb-3 block cursor-pointer">
+          <span className="sr-only">Foto bukti</span>
+          {preview ? (
+            <img
+              src={preview}
+              alt="Pratinjau foto bukti"
+              className="max-h-48 w-full rounded-xl border object-cover"
+            />
+          ) : (
+            <span className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-input bg-muted/40 py-8 text-muted-foreground transition-colors hover:border-primary/50 hover:bg-accent/50">
+              <Camera className="h-6 w-6" aria-hidden="true" />
+              <span className="text-sm font-medium">Ambil foto atau pilih dari galeri</span>
+              <span className="text-xs">JPG/PNG · wajib</span>
+            </span>
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              setError('');
+            }}
+            className="hidden"
+          />
+        </label>
+
+        <div className="grid gap-3">
+          <div className="grid gap-1.5">
+            <Label htmlFor="pin-desc">Deskripsi</Label>
+            <Textarea
+              id="pin-desc"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={280}
+              rows={2}
+              placeholder="mis. parkir di trotoar depan pasar"
+            />
           </div>
-        )}
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="hidden"
-        />
-      </label>
+          <div className="grid gap-1.5">
+            <Label htmlFor="pin-address">Alamat / patokan</Label>
+            <Input
+              id="pin-address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              maxLength={200}
+              placeholder="Alamat otomatis, bisa diubah"
+            />
+          </div>
 
-      <textarea
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        maxLength={280}
-        rows={2}
-        placeholder="Deskripsi (opsional)"
-        className="mb-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-      />
-      <input
-        value={address}
-        onChange={(e) => setAddress(e.target.value)}
-        maxLength={200}
-        placeholder="Alamat / patokan (opsional)"
-        className="mb-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-      />
-      {error && <p className="mb-2 text-xs text-red-600">{error}</p>}
-      <button
-        disabled={busy}
-        onClick={submit}
-        className="w-full rounded-lg bg-orange-600 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-50"
-      >
-        {busy ? 'Mengirim...' : user ? 'Kirim laporan' : 'Masuk untuk kirim'}
-      </button>
-    </div>
+          {error && (
+            <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+              {error}
+            </p>
+          )}
+
+          <Button onClick={submit} disabled={busy} size="lg">
+            {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {busy ? 'Mengirim…' : user ? 'Kirim laporan' : 'Masuk untuk kirim'}
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

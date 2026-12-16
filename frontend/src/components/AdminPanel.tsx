@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Eye, LoaderCircle, Shield } from 'lucide-react';
 import { api, type Comment, type Pin } from '@/lib/api';
 import { useStore } from '@/lib/store';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const TOKEN_KEY = 'parkir-liar-admin-token';
 
@@ -37,8 +43,6 @@ export function AdminPanel() {
     if (adminOpen) void load();
   }, [adminOpen]);
 
-  if (!adminOpen) return null;
-
   async function unhide(targetType: 'pin' | 'comment', id: string) {
     try {
       await api.setHidden(token, targetType, id, false);
@@ -51,64 +55,81 @@ export function AdminPanel() {
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" onClick={() => setAdminOpen(false)}>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"
-      >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Admin — moderasi</h2>
-          <button onClick={() => setAdminOpen(false)} className="text-sm text-gray-400">
-            Tutup
-          </button>
-        </div>
-        <div className="mb-3 flex gap-2">
-          <input
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            type="password"
-            placeholder="ADMIN_TOKEN"
-            className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
-          <button
-            onClick={() => void load()}
-            disabled={busy}
-            className="rounded-lg bg-gray-800 px-3 py-2 text-sm text-white disabled:opacity-50"
-          >
-            {busy ? '...' : 'Muat'}
-          </button>
-        </div>
-        {error && <p className="mb-2 text-xs text-red-600">{error}</p>}
+    <Dialog open={adminOpen} onOpenChange={setAdminOpen}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-xl bg-secondary text-foreground">
+            <Shield className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <DialogTitle>Moderasi</DialogTitle>
+          <DialogDescription>Tinjau konten yang disembunyikan otomatis lalu tampilkan kembali bila perlu.</DialogDescription>
+        </DialogHeader>
 
-        <h3 className="mb-1 mt-3 text-sm font-medium">Pin tersembunyi ({pins.length})</h3>
-        <div className="mb-3 space-y-1">
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void load();
+          }}
+        >
+          <div className="grid flex-1 gap-1.5">
+            <Label htmlFor="admin-token" className="sr-only">
+              Token admin
+            </Label>
+            <Input
+              id="admin-token"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              type="password"
+              placeholder="Token admin"
+              autoComplete="off"
+            />
+          </div>
+          <Button type="submit" disabled={busy} variant="secondary">
+            {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            Muat
+          </Button>
+        </form>
+
+        {error && (
+          <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+            {error}
+          </p>
+        )}
+
+        <section className="space-y-1.5">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
+            Pin tersembunyi <Badge variant="secondary">{pins.length}</Badge>
+          </h3>
           {pins.map((p) => (
-            <div key={p.id} className="flex items-center gap-2 rounded-lg bg-gray-50 p-2 text-sm">
-              <img src={`/api/files/${p.photoKey}`} alt="" className="h-10 w-10 rounded object-cover" />
+            <div key={p.id} className="flex items-center gap-2 rounded-xl bg-muted/60 p-2 text-sm">
+              <img src={`/api/files/${p.photoKey}`} alt="" className="h-10 w-10 rounded-lg object-cover" />
               <span className="flex-1 truncate">
                 {p.description || p.address || `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`}
               </span>
-              <button onClick={() => unhide('pin', p.id)} className="rounded bg-green-600 px-2 py-1 text-xs text-white">
-                Tampilkan
-              </button>
+              <Button size="sm" variant="outline" onClick={() => unhide('pin', p.id)}>
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Tampilkan
+              </Button>
             </div>
           ))}
-          {pins.length === 0 && <p className="text-xs text-gray-400">Tidak ada.</p>}
-        </div>
+          {pins.length === 0 && <p className="text-xs text-muted-foreground">Tidak ada pin tersembunyi.</p>}
+        </section>
 
-        <h3 className="mb-1 text-sm font-medium">Komentar tersembunyi ({comments.length})</h3>
-        <div className="space-y-1">
+        <section className="space-y-1.5">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
+            Komentar tersembunyi <Badge variant="secondary">{comments.length}</Badge>
+          </h3>
           {comments.map((c) => (
-            <div key={c.id} className="flex items-center gap-2 rounded-lg bg-gray-50 p-2 text-sm">
+            <div key={c.id} className="flex items-center gap-2 rounded-xl bg-muted/60 p-2 text-sm">
               <span className="flex-1 truncate">{c.body}</span>
-              <button onClick={() => unhide('comment', c.id)} className="rounded bg-green-600 px-2 py-1 text-xs text-white">
-                Tampilkan
-              </button>
+              <Button size="sm" variant="outline" onClick={() => unhide('comment', c.id)}>
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Tampilkan
+              </Button>
             </div>
           ))}
-          {comments.length === 0 && <p className="text-xs text-gray-400">Tidak ada.</p>}
-        </div>
-      </div>
-    </div>
+          {comments.length === 0 && <p className="text-xs text-muted-foreground">Tidak ada komentar tersembunyi.</p>}
+        </section>
+      </DialogContent>
+    </Dialog>
   );
 }

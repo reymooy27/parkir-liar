@@ -10,7 +10,9 @@ export interface Bindings {
   JWT_SECRET?: string;
   ADMIN_TOKEN?: string;
   CORS_ORIGIN?: string;
-  PHOTOS: R2Bucket;
+  SUPABASE_URL?: string;
+  SUPABASE_SERVICE_KEY?: string;
+  SUPABASE_BUCKET?: string;
 }
 
 export interface AppConfig {
@@ -19,6 +21,9 @@ export interface AppConfig {
   JWT_SECRET: string;
   ADMIN_TOKEN: string;
   CORS_ORIGINS: string[];
+  SUPABASE_URL: string;
+  SUPABASE_SERVICE_KEY: string;
+  SUPABASE_BUCKET: string;
 }
 
 let cached: AppConfig | undefined;
@@ -34,6 +39,9 @@ export function initEnv(bindings: Bindings): AppConfig {
       .split(',')
       .map((o) => o.trim())
       .filter(Boolean),
+    SUPABASE_URL: bindings.SUPABASE_URL ?? '',
+    SUPABASE_SERVICE_KEY: bindings.SUPABASE_SERVICE_KEY ?? '',
+    SUPABASE_BUCKET: bindings.SUPABASE_BUCKET ?? 'parkir-liar-photos',
   };
   return cached;
 }

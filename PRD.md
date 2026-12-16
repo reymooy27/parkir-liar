@@ -69,7 +69,7 @@ Mengikuti pola render **GeoAware** (`/project/geoaware`): satu GeoJSON source + 
 
 ### 4.4 Laporan Parkir Liar (Pin)
 - Field: lokasi (lat/lng), foto bukti (**wajib**), deskripsi opsional (max 280 char), alamat opsional (auto reverse-geocode Mapbox, bisa ditimpa manual).
-- Foto: **Cloudflare R2**, max 5 MB, format image (jpg/png/webp). Upload langsung via Worker (`POST /api/files`) → R2.
+- Foto: **Supabase Storage**, max 5 MB, format image (jpg/png/webp). Upload langsung via Worker (`POST /api/files`) → Supabase Storage.
 - **Dedupe**: tolak pin baru jika ada pin lain < 30 m (haversine) → `409 DUPLICATE_NEARBY`.
 - Satu pin = satu laporan.
 
@@ -103,7 +103,7 @@ Mengikuti pola render **GeoAware** (`/project/geoaware`): satu GeoJSON source + 
 | Backend | Node.js + Hono (Cloudflare Workers) | |
 | ORM | Prisma + `@prisma/adapter-pg` | `driverAdapters` preview |
 | Database | Supabase Postgres | |
-| Object storage | Cloudflare R2 (foto) | |
+| Object storage | Supabase Storage (foto) | |
 | Deploy | **Single Cloudflare Worker** (static frontend + API) | |
 | Auth | Username + password, JWT httpOnly cookie | |
 
@@ -205,8 +205,8 @@ model Report {
 | GET | `/api/pins?bbox=w,s,e,n` | – | pin di viewport (exclude hidden, max 500) |
 | POST | `/api/pins` | ✅ | buat pin (+ `photoKey`) |
 | GET | `/api/pins/:id` | – | detail pin + komentar |
-| POST | `/api/files` | ✅ | upload foto → R2 (langsung, max 5MB) |
-| GET | `/api/files/:key` | – | ambil foto dari R2 |
+| POST | `/api/files` | ✅ | upload foto → Supabase Storage (langsung, max 5MB) |
+| GET | `/api/files/:key` | – | ambil foto dari Supabase Storage |
 | POST | `/api/pins/:id/comments` | ✅ | tambah komentar |
 | POST | `/api/likes` | ✅ | toggle like (targetType, targetId) |
 | POST | `/api/reports` | ✅ | report (targetType, targetId, reason?) |
@@ -218,14 +218,14 @@ model Report {
 - **Responsif**: peta full-screen, panel detail jadi bottom-sheet di mobile.
 - **Rate limit**: batas sederhana pada `/auth/*`, `POST /pins`, `POST /comments` (pola `rateLimiter` GeoAware; per-isolate, untuk ketat tambah WAF rule).
 - **Security**: validasi input di boundary (username charset/length, ukuran & MIME foto, panjang teks), cookie httpOnly, CSRF mitigasi via `SameSite=Lax` + origin check.
-- **Biaya**: Workers + R2 + Supabase free tier cukup untuk MVP.
+- **Biaya**: Workers + Supabase free tier cukup untuk MVP.
 
 ## 11. Milestones
 
 1. **Scaffold**: Vite + React + Hono single Worker, `wrangler.jsonc` (`nodejs_compat` + assets binding + `run_worker_first`), Prisma schema + migrate ke Supabase.
 2. **Auth**: register/login/logout, cookie JWT, `me`.
 3. **Map**: Mapbox full-screen, **terkunci ke Kota Kupang** (maxBounds/zoom), drop pin, marker + clustering.
-4. **Pin + foto**: presign R2, upload, create pin, panel detail.
+4. **Pin + foto**: upload foto ke Supabase Storage, create pin, panel detail.
 5. **Komentar + like**.
 6. **Moderasi**: report, auto-hide, admin hide.
 7. **Polish**: rate limit, responsif, deploy produksi.

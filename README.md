@@ -22,7 +22,7 @@ Aplikasi pelaporan parkir liar berbasis peta. User menandai lokasi parkir liar (
 | Backend | Node.js + Hono di Cloudflare Worker |
 | ORM | Prisma + `@prisma/adapter-pg` (driver adapter) |
 | Database | Supabase Postgres |
-| Penyimpanan foto | Cloudflare R2 |
+| Penyimpanan foto | Supabase Storage |
 | Deploy | Single Cloudflare Worker (SPA + API) |
 
 ## Arsitektur
@@ -31,7 +31,7 @@ Satu Cloudflare Worker:
 - `assets` binding menyajikan build statis Vite (`frontend/dist`).
 - Route `/api/*` ditangani Hono.
 - `compatibility_flags: ["nodejs_compat"]` (wajib untuk Prisma/pg).
-- Foto di R2; query DB via Prisma driver adapter ke Supabase pooler (port 6543).
+- Foto di Supabase Storage; query DB via Prisma driver adapter ke Supabase pooler (port 6543).
 
 ## Struktur Project
 
@@ -55,7 +55,7 @@ parkir-liar/
 
 ## Setup
 
-Prasyarat: Node.js 20+ dan akun Cloudflare + Supabase + Mapbox + R2.
+Prasyarat: Node.js 20+ dan akun Cloudflare + Supabase + Mapbox.
 
 ```bash
 npm install
@@ -78,10 +78,13 @@ npm run db:push                                   # push schema ke Supabase
 cp frontend/.env.example frontend/.env            # isi VITE_MAPBOX_TOKEN
 ```
 
-### R2
+### Supabase Storage
+
+Buat bucket `parkir-liar-photos` (private) sekali saja, lalu set secret `SUPABASE_SERVICE_KEY`.
 
 ```bash
-npx wrangler r2 bucket create parkir-liar-photos
+cd backend
+npx wrangler secret put SUPABASE_SERVICE_KEY   # Settings → API → service_role key
 ```
 
 ## Development
@@ -106,6 +109,7 @@ cd backend
 npx wrangler secret put DATABASE_URL   # transaction pooler :6543
 npx wrangler secret put JWT_SECRET
 npx wrangler secret put ADMIN_TOKEN
+npx wrangler secret put SUPABASE_SERVICE_KEY
 cd .. && npm run deploy                # build frontend + deploy Worker + assets
 ```
 
@@ -118,7 +122,8 @@ cd .. && npm run deploy                # build frontend + deploy Worker + assets
 | `JWT_SECRET` | backend secret | Rahasia tanda tangan JWT (`openssl rand -hex 32`) |
 | `ADMIN_TOKEN` | backend secret | Token panel/admin moderasi |
 | `VITE_MAPBOX_TOKEN` | frontend `.env` | Mapbox public token |
-| `PHOTOS` | R2 binding | Bucket `parkir-liar-photos` |
+| `SUPABASE_SERVICE_KEY` | backend secret | service_role key (Storage) |
+| `SUPABASE_URL` · `SUPABASE_BUCKET` | backend vars | Supabase project URL · bucket `parkir-liar-photos` |
 
 ## API
 
@@ -130,7 +135,7 @@ cd .. && npm run deploy                # build frontend + deploy Worker + assets
 | POST | `/api/pins` | ✅ | Buat pin (dedupe 30 m) |
 | GET | `/api/pins/:id` | – | Detail pin + komentar + like |
 | POST | `/api/pins/:id/comments` | ✅ | Tambah komentar |
-| POST | `/api/files` · GET `/api/files/:key` | ✅ / – | Upload / ambil foto (R2) |
+| POST | `/api/files` · GET `/api/files/:key` | ✅ / – | Upload / ambil foto (Supabase Storage) |
 | POST | `/api/likes` | ✅ | Toggle like (pin/komentar) |
 | POST | `/api/reports` | ✅ | Report (pin/komentar) |
 | POST | `/api/reports/admin/hide` | admin | Hide/unhide |

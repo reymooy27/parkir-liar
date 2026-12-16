@@ -1,10 +1,20 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { LogOut, MapPin, Plus, Shield, User, X } from 'lucide-react';
 import { MapContainer } from '@/components/Map/MapContainer';
 import { AuthModal } from '@/components/AuthModal';
 import { PinForm } from '@/components/PinForm';
 import { PinDetailPanel } from '@/components/PinDetailPanel';
 import { AdminPanel } from '@/components/AdminPanel';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { api } from '@/lib/api';
 import { useStore } from '@/lib/store';
 
@@ -34,45 +44,71 @@ export default function App() {
   }
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full overflow-hidden">
       <MapContainer />
 
-      <header className="absolute left-3 top-3 z-10 flex items-center gap-2 rounded-xl bg-white/95 px-3 py-2 shadow-lg backdrop-blur">
-        <span className="text-sm font-bold text-orange-600">ParkirLiar</span>
-        <span className="hidden text-xs text-gray-500 sm:inline">Kota Kupang</span>
-        {user ? (
-          <button onClick={logout} className="rounded-lg bg-gray-100 px-2 py-1 text-xs hover:bg-gray-200">
-            @{user.username} · keluar
-          </button>
-        ) : (
-          <button
-            onClick={() => setAuthOpen(true)}
-            className="rounded-lg bg-orange-600 px-3 py-1 text-xs font-medium text-white hover:bg-orange-700"
-          >
-            Masuk
-          </button>
-        )}
-        <button
-          onClick={() => setAdminOpen(true)}
-          className="rounded-lg px-2 py-1 text-xs text-gray-400 hover:bg-gray-100"
-        >
-          Admin
-        </button>
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3 sm:p-4">
+        <div className="glass pointer-events-auto flex items-center gap-2.5 rounded-2xl px-3 py-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+            <MapPin className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="leading-tight">
+            <p className="text-sm font-semibold tracking-tight">ParkirLiar</p>
+            <p className="text-[11px] text-muted-foreground">Kota Kupang</p>
+          </div>
+        </div>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="glass pointer-events-auto h-10 w-10 rounded-xl border-white/60"
+              aria-label="Menu akun"
+            >
+              <User className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            {user ? (
+              <>
+                <DropdownMenuLabel className="truncate">@{user.username}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem destructive onSelect={() => void logout()}>
+                  <LogOut className="h-4 w-4" aria-hidden="true" /> Keluar
+                </DropdownMenuItem>
+              </>
+            ) : (
+              <>
+                <DropdownMenuLabel>Belum masuk</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setAuthOpen(true)}>
+                  <User className="h-4 w-4" aria-hidden="true" /> Masuk / Daftar
+                </DropdownMenuItem>
+              </>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setAdminOpen(true)}>
+              <Shield className="h-4 w-4" aria-hidden="true" /> Moderasi admin
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </header>
 
-      <p className="absolute bottom-3 left-3 z-10 rounded-lg bg-black/60 px-2 py-1 text-[11px] text-white">
-        {reportMode ? 'Tap peta untuk pilih lokasi' : 'Tap pin untuk detail'}
+      <p className="pointer-events-none absolute inset-x-0 bottom-4 z-10 mx-auto w-fit rounded-full bg-slate-950/70 px-3 py-1.5 text-[11px] font-medium text-white/90 backdrop-blur">
+        {reportMode ? 'Ketuk peta untuk memilih lokasi' : 'Ketuk pin untuk melihat detail'}
       </p>
 
-      <button
+      <Button
         onClick={() => setReportMode(!reportMode)}
         aria-label={reportMode ? 'Batal lapor' : 'Lapor parkir liar'}
-        className={`absolute bottom-5 right-4 z-10 flex h-14 w-14 items-center justify-center rounded-full text-2xl font-bold text-white shadow-lg ${
-          reportMode ? 'bg-gray-700 hover:bg-gray-800' : 'bg-orange-600 hover:bg-orange-700'
-        }`}
+        aria-pressed={reportMode}
+        size="icon"
+        variant={reportMode ? 'secondary' : 'default'}
+        className="absolute bottom-20 right-4 z-10 h-14 w-14 rounded-2xl shadow-xl shadow-primary/25 sm:bottom-6"
       >
-        {reportMode ? '×' : '+'}
-      </button>
+        {reportMode ? <X className="h-6 w-6" aria-hidden="true" /> : <Plus className="h-6 w-6" aria-hidden="true" />}
+      </Button>
 
       <AuthModal />
       <PinForm />

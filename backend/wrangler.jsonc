@@ -10,15 +10,11 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/health"]
   },
-  "r2_buckets": [
-    {
-      "binding": "PHOTOS",
-      "bucket_name": "parkir-liar-photos"
-    }
-  ],
   "vars": {
     "NODE_ENV": "production",
-    "CORS_ORIGIN": "http://localhost:3000"
+    "CORS_ORIGIN": "http://localhost:3000",
+    "SUPABASE_URL": "https://uesyohxhbuxiewmdbwxx.supabase.co",
+    "SUPABASE_BUCKET": "parkir-liar-photos"
   },
   "observability": {
     "enabled": true

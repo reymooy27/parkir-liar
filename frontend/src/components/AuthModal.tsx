@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react';
+import { LoaderCircle, MapPin } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useStore } from '@/lib/store';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export function AuthModal() {
   const authOpen = useStore((s) => s.authOpen);
@@ -13,7 +18,10 @@ export function AuthModal() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (!authOpen) return null;
+  function switchMode(next: 'login' | 'register') {
+    setMode(next);
+    setError('');
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -31,38 +39,70 @@ export function AuthModal() {
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/40 p-4" onClick={() => setAuthOpen(false)}>
-      <form onClick={(e) => e.stopPropagation()} onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
-        <h2 className="mb-1 text-lg font-semibold">{mode === 'login' ? 'Masuk' : 'Daftar'}</h2>
-        <p className="mb-4 text-xs text-gray-500">Anonim — cukup username & password.</p>
-        <input
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          placeholder="username"
-          autoCapitalize="none"
-          autoComplete="username"
-          className="mb-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-        />
-        <input
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          type="password"
-          placeholder="password"
-          autoComplete="current-password"
-          className="mb-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-        />
-        {error && <p className="mb-2 text-xs text-red-600">{error}</p>}
-        <button disabled={busy} className="w-full rounded-lg bg-orange-600 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-50">
-          {busy ? '...' : mode === 'login' ? 'Masuk' : 'Daftar'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
-          className="mt-3 w-full text-center text-xs text-orange-600 hover:underline"
-        >
-          {mode === 'login' ? 'Belum punya akun? Daftar' : 'Sudah punya akun? Masuk'}
-        </button>
-      </form>
-    </div>
+    <Dialog open={authOpen} onOpenChange={setAuthOpen}>
+      <DialogContent>
+        <DialogHeader>
+          <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <MapPin className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <DialogTitle>{mode === 'login' ? 'Masuk ke ParkirLiar' : 'Buat akun anonim'}</DialogTitle>
+          <DialogDescription>
+            {mode === 'login'
+              ? 'Masukkan username dan password untuk melanjutkan.'
+              : 'Tidak perlu email — cukup username dan password.'}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={submit} className="grid gap-3">
+          <div className="grid gap-1.5">
+            <Label htmlFor="auth-username">Username</Label>
+            <Input
+              id="auth-username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="mis. budi_kupang"
+              autoCapitalize="none"
+              autoComplete="username"
+              autoFocus
+              required
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="auth-password">Password</Label>
+            <Input
+              id="auth-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              type="password"
+              placeholder="••••••••"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              required
+            />
+          </div>
+
+          {error && (
+            <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+              {error}
+            </p>
+          )}
+
+          <Button type="submit" disabled={busy} className="mt-1">
+            {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {busy ? 'Memproses…' : mode === 'login' ? 'Masuk' : 'Daftar'}
+          </Button>
+        </form>
+
+        <p className="text-center text-xs text-muted-foreground">
+          {mode === 'login' ? 'Belum punya akun?' : 'Sudah punya akun?'}{' '}
+          <button
+            type="button"
+            onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {mode === 'login' ? 'Daftar di sini' : 'Masuk di sini'}
+          </button>
+        </p>
+      </DialogContent>
+    </Dialog>
   );
 }

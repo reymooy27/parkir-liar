@@ -47,6 +47,21 @@ export default function App() {
     <div className="relative h-full w-full overflow-hidden">
       <MapContainer />
 
+      {reportMode && (
+        <div className="pointer-events-none absolute inset-0 z-[5] bg-slate-950/25" aria-hidden="true" />
+      )}
+
+      {reportMode && (
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 z-[6] flex -translate-y-1/2 justify-center px-6">
+          <p
+            className="max-w-xs text-center text-lg font-semibold text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.85)] sm:text-xl"
+            style={{ WebkitTextStroke: '0.3px rgba(0,0,0,0.35)' }}
+          >
+            Ketuk peta untuk memilih lokasi parkir liar
+          </p>
+        </div>
+      )}
+
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3 sm:p-4">
         <div className="glass pointer-events-auto flex items-center gap-2.5 rounded-2xl px-3 py-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">

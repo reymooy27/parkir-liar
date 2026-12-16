@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Camera, LoaderCircle, MapPin } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Camera, ImageIcon, LoaderCircle, MapPin } from 'lucide-react';
 import { api } from '@/lib/api';
 import { reverseGeocode } from '@/lib/geocode';
 import { useStore } from '@/lib/store';
@@ -23,6 +23,14 @@ export function PinForm() {
   const [address, setAddress] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
+
+  function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    setFile(e.target.files?.[0] ?? null);
+    setError('');
+    e.target.value = '';
+  }
 
   useEffect(() => {
     if (!draft) return;
@@ -106,31 +114,52 @@ export function PinForm() {
           )}
         </SheetHeader>
 
-        <label className="mb-3 block cursor-pointer">
-          <span className="sr-only">Foto bukti</span>
-          {preview ? (
+        {preview ? (
+          <div className="mb-3 grid gap-2">
             <img
               src={preview}
               alt="Pratinjau foto bukti"
               className="max-h-48 w-full rounded-xl border object-cover"
             />
-          ) : (
-            <span className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-input bg-muted/40 py-8 text-muted-foreground transition-colors hover:border-primary/50 hover:bg-accent/50">
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" onClick={() => cameraInput.current?.click()}>
+                <Camera className="h-4 w-4" aria-hidden="true" />
+                Ambil ulang
+              </Button>
+              <Button variant="outline" onClick={() => galleryInput.current?.click()}>
+                <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                Ganti dari galeri
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="mb-3 grid grid-cols-2 gap-2">
+            <Button variant="outline" size="lg" className="h-auto flex-col gap-1 py-5" onClick={() => cameraInput.current?.click()}>
               <Camera className="h-6 w-6" aria-hidden="true" />
-              <span className="text-sm font-medium">Ambil foto atau pilih dari galeri</span>
-              <span className="text-xs">JPG/PNG · wajib</span>
-            </span>
-          )}
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
-              setError('');
-            }}
-            className="hidden"
-          />
-        </label>
+              <span className="text-sm font-medium">Kamera</span>
+            </Button>
+            <Button variant="outline" size="lg" className="h-auto flex-col gap-1 py-5" onClick={() => galleryInput.current?.click()}>
+              <ImageIcon className="h-6 w-6" aria-hidden="true" />
+              <span className="text-sm font-medium">Galeri</span>
+            </Button>
+            <span className="col-span-2 text-center text-xs text-muted-foreground">JPG/PNG · wajib</span>
+          </div>
+        )}
+        <input
+          ref={cameraInput}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={pick}
+          className="hidden"
+        />
+        <input
+          ref={galleryInput}
+          type="file"
+          accept="image/*"
+          onChange={pick}
+          className="hidden"
+        />
 
         <div className="grid gap-3">
           <div className="grid gap-1.5">

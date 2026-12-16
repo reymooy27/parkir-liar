@@ -8,6 +8,8 @@ npm run ship "feat: deskripsi perubahan"
 
 `scripts/ship.sh` melakukan berurutan tanpa intervensi: `git add -A` → commit (bila ada perubahan) → `git push origin main` → `bash scripts/deploy.sh` → smoke test. Agent wajib memakai ini setiap feature selesai (lihat `AGENTS.md`).
 
+Bila tidak ada perubahan file, langkah commit dilewati dan push/deploy tetap berjalan — aman dipanggil berulang.
+
 ## Deploy ulang tanpa perubahan kode
 
 ```bash

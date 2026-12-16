@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Panduan untuk agent/coding assistant yang bekerja di repo ini. Baca `PRD.md` untuk konteks produk.
+Panduan untuk agent/coding assistant yang bekerja di repo ini. Baca `PRD.md` untuk konteks produk dan `docs/DEPLOY.md` untuk deploy.
 
 ## Ringkasan
 
@@ -17,8 +17,20 @@ npm run build                     # frontend build + backend tsc --noEmit
 npm run test --workspace=backend  # self-check (PBKDF2, JWT, haversine)
 npm run db:generate               # prisma generate
 npm run db:push                   # push schema (butuh DIRECT_URL)
+npm run deploy:cf                 # build + test + deploy + smoke test (lihat docs/DEPLOY.md)
 cd backend && npx wrangler deploy --dry-run   # verifikasi bundle Worker
 ```
+
+## Wajib Setelah Selesai Feature
+
+Setiap kali sebuah fitur/perbaikan selesai dan Definition of Done hijau, lanjutkan tanpa perlu diminta:
+
+1. `git add -A && git commit` — Conventional Commits, pesan bahasa Indonesia/Inggris ringkas.
+2. `git push origin main`.
+3. `npm run deploy:cf` — deploy ke Cloudflare + smoke test `/api/pins` harus `200`.
+4. Laporkan commit hash, status push, URL Worker, dan hasil smoke test.
+
+Jika langkah mana pun gagal (token, secret, build), berhenti dan laporkan penyebabnya — jangan deploy setengah jadi. Detail prasyarat dan troubleshooting ada di `docs/DEPLOY.md`.
 
 ## Arsitektur & File Kunci
 
@@ -27,8 +39,10 @@ cd backend && npx wrangler deploy --dry-run   # verifikasi bundle Worker
 - `backend/src/middleware/auth.ts` — `requireAuth` (selalu ada user) dan `optionalAuth` (user bila token valid).
 - `backend/src/routes/*` — route modular: `auth`, `pins`, `likes`, `reports`, `files`. Didaftarkan di `routes/index.ts`.
 - `frontend/src/components/Map/MapContainer.tsx` — Mapbox full-screen + clustering (GeoJSON source `pins`).
+- `frontend/src/components/ui/*` — primitif UI gaya shadcn (button, input, dialog, sheet, dropdown-menu, badge).
 - `frontend/src/lib/api.ts` — klien API + tipe. `lib/store.ts` — state Zustand. `lib/geocode.ts` — reverse-geocode.
 - `backend/wrangler.jsonc` — `nodejs_compat`, assets binding, vars `SUPABASE_URL`/`SUPABASE_BUCKET`.
+- `scripts/deploy.sh` — satu pintu deploy (`npm run deploy:cf`).
 
 ## Konvensi
 
@@ -36,6 +50,7 @@ cd backend && npx wrangler deploy --dry-run   # verifikasi bundle Worker
 - Tanpa komentar di kode kecuali benar-benar perlu; buat kode self-explanatory.
 - Layer Prisma `Like`/`Report` **polymorphic** (`targetType` + `targetId`), sengaja tanpa relasi Prisma.
 - Frontend memakai alias `@/` → `frontend/src`.
+- Ikon pakai `lucide-react`; jangan emoji sebagai ikon struktural.
 - Validasi input di boundary pakai Zod (backend). Hash password: PBKDF2 Web Crypto; sesi: JWT HS256 cookie httpOnly.
 
 ## Invariants
@@ -52,3 +67,4 @@ Sebelum menyatakan selesai:
 2. `npm run test --workspace=backend` hijau.
 3. `cd backend && npx wrangler deploy --dry-run` sukses (bundle + binding terdeteksi).
 4. Tidak ada TODO/stub/`*.skip` yang tertinggal.
+5. Commit, push ke `origin/main`, lalu `npm run deploy:cf` — smoke test `200`.

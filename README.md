@@ -103,15 +103,23 @@ cd backend && npx wrangler deploy --dry-run   # cek bundle Worker
 
 ## Deploy
 
+Satu perintah dari root repo (build → test → deploy → smoke test):
+
 ```bash
-npx wrangler login
+npm run deploy:cf
+```
+
+Prasyarat: `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` di `.env` root, dan secret Worker sudah terpasang. Panduan lengkap, alur manual, dan troubleshooting ada di [`docs/DEPLOY.md`](./docs/DEPLOY.md).
+
+```bash
 cd backend
 npx wrangler secret put DATABASE_URL   # transaction pooler :6543
 npx wrangler secret put JWT_SECRET
 npx wrangler secret put ADMIN_TOKEN
 npx wrangler secret put SUPABASE_SERVICE_KEY
-cd .. && npm run deploy                # build frontend + deploy Worker + assets
 ```
+
+Produksi: https://parkir-liar.gdrrey.workers.dev
 
 ## Environment Variables
 

@@ -21,16 +21,24 @@ npm run deploy:cf                 # build + test + deploy + smoke test (lihat do
 cd backend && npx wrangler deploy --dry-run   # verifikasi bundle Worker
 ```
 
-## Wajib Setelah Selesai Feature
+## Wajib Setelah Selesai Feature (otomatis, tanpa konfirmasi)
 
-Setiap kali sebuah fitur/perbaikan selesai dan Definition of Done hijau, lanjutkan tanpa perlu diminta:
+Definition of Done hijau → langsung jalankan satu perintah ini, jangan bertanya dan jangan menunggu persetujuan:
 
-1. `git add -A && git commit` — Conventional Commits, pesan bahasa Indonesia/Inggris ringkas.
-2. `git push origin main`.
-3. `npm run deploy:cf` — deploy ke Cloudflare + smoke test `/api/pins` harus `200`.
-4. Laporkan commit hash, status push, URL Worker, dan hasil smoke test.
+```bash
+npm run ship "<pesan conventional commit>"
+```
 
-Jika langkah mana pun gagal (token, secret, build), berhenti dan laporkan penyebabnya — jangan deploy setengah jadi. Detail prasyarat dan troubleshooting ada di `docs/DEPLOY.md`.
+`npm run ship` (`scripts/ship.sh`) melakukan berurutan: `git add -A` → commit (bila ada perubahan) → `git push origin main` → `bash scripts/deploy.sh` (build → test → `wrangler deploy` → smoke test `/api/pins`).
+
+Aturan:
+1. Jangan pernah berhenti di commit saja. Commit tanpa push+deploy dianggap belum selesai.
+2. Jangan minta konfirmasi untuk commit/push/deploy — ini alur standar repo.
+3. Satu-satunya alasan berhenti: langkah gagal (token/secret/build/test). Laporkan penyebab, jangan deploy setengah jadi.
+4. Setelah selesai laporkan: commit hash, status push, URL Worker, dan hasil smoke test.
+5. Butuh deploy ulang tanpa perubahan kode: `npm run deploy:cf`.
+
+Detail prasyarat dan troubleshooting: `docs/DEPLOY.md`.
 
 ## Arsitektur & File Kunci
 

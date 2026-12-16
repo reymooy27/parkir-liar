@@ -1,6 +1,14 @@
 # Deploy ke Cloudflare
 
-Satu perintah, dari root repo:
+## Alur normal: satu perintah, otomatis
+
+```bash
+npm run ship "feat: deskripsi perubahan"
+```
+
+`scripts/ship.sh` melakukan berurutan tanpa intervensi: `git add -A` → commit (bila ada perubahan) → `git push origin main` → `bash scripts/deploy.sh` → smoke test. Agent wajib memakai ini setiap feature selesai (lihat `AGENTS.md`).
+
+## Deploy ulang tanpa perubahan kode
 
 ```bash
 npm run deploy:cf

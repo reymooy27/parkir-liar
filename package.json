@@ -19,7 +19,8 @@
     "db:push": "npm run db:push --workspace=backend",
     "db:migrate": "npm run db:migrate --workspace=backend",
     "db:studio": "npm run db:studio --workspace=backend",
-    "deploy:cf": "bash scripts/deploy.sh"
+    "deploy:cf": "bash scripts/deploy.sh",
+    "ship": "bash scripts/ship.sh"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

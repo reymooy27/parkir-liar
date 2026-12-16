@@ -103,11 +103,13 @@ cd backend && npx wrangler deploy --dry-run   # cek bundle Worker
 
 ## Deploy
 
-Satu perintah dari root repo (build → test → deploy → smoke test):
+Otomatis penuh (commit → push → deploy → smoke test) dalam satu perintah:
 
 ```bash
-npm run deploy:cf
+npm run ship "feat: deskripsi perubahan"
 ```
+
+Deploy ulang tanpa perubahan kode: `npm run deploy:cf`.
 
 Prasyarat: `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` di `.env` root, dan secret Worker sudah terpasang. Panduan lengkap, alur manual, dan troubleshooting ada di [`docs/DEPLOY.md`](./docs/DEPLOY.md).
 

@@ -1,0 +1,50 @@
+name: Supabase Keep Alive
+
+on:
+  schedule:
+    # Menit 17, bukan 0: GitHub sering menunda/men-drop job di awal jam.
+    # Tiap 6 jam (4x/hari) jauh di bawah batas idle 7 hari Supabase.
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Ping Storage API. Endpoint ini mengeksekusi query ke Postgres
+      # (tabel storage.buckets), jadi hitungan idle 7 hari Supabase ter-reset.
+      #
+      # JANGAN pakai /auth/v1/user: GoTrue menolak key tanpa claim `sub`
+      # sebelum menyentuh database, jadi tidak dihitung aktivitas DB.
+      - name: Ping Supabase Storage (query ke storage.buckets)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          resp=$(curl --silent --show-error \
+            --max-time 20 \
+            --retry 3 --retry-all-errors --retry-delay 5 \
+            -o /dev/null \
+            -w "%{http_code}" \
+            -H "apikey: $SUPABASE_SERVICE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
+            "$SUPABASE_URL/storage/v1/bucket" || true)
+
+          case "$resp" in
+            200)
+              echo "✅ Supabase alive — query dieksekusi (HTTP $resp)"
+              ;;
+            540)
+              echo "❌ Project PAUSED (HTTP 540) — resume dari dashboard Supabase"
+              exit 1
+              ;;
+            000)
+              echo "❌ Tidak ada response (DNS/timeout, sudah dicoba 3x)"
+              exit 1
+              ;;
+            *)
+              echo "❌ Unexpected response: HTTP $resp"
+              exit 1
+              ;;
+          esac
